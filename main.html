@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>날씨 앱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 1s ease;
+        }
+
+        body.clear {
+            background: linear-gradient(135deg, #FDB99B 0%, #CF8BF3 100%);
+        }
+
+        body.clouds {
+            background: linear-gradient(135deg, #A1C4FD 0%, #C2E9FB 100%);
+        }
+
+        body.rain {
+            background: linear-gradient(135deg, #4E65FF 0%, #92EFFD 100%);
+        }
+
+        body.snow {
+            background: linear-gradient(135deg, #E0EAFC 0%, #CFDEF3 100%);
+        }
+
+        body.thunderstorm {
+            background: linear-gradient(135deg, #2E3192 0%, #1BFFFF 100%);
+        }
+
+        body.mist {
+            background: linear-gradient(135deg, #606c88 0%, #3f4c6b 100%);
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        #city-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        #city-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #search-btn {
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #search-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        #weather-info {
+            text-align: center;
+            display: none;
+        }
+
+        .city-name {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .weather-icon {
+            font-size: 5em;
+            margin: 20px 0;
+        }
+
+        .temperature {
+            font-size: 4em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .description {
+            font-size: 1.5em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.9em;
+            color: #999;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 1.3em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        #loading {
+            text-align: center;
+            font-size: 1.5em;
+            color: #667eea;
+            display: none;
+        }
+
+        #error {
+            text-align: center;
+            color: #e74c3c;
+            background: #ffe5e5;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .location-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .location-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .recent-searches {
+            margin-bottom: 20px;
+        }
+
+        .recent-searches h3 {
+            font-size: 0.9em;
+            color: #999;
+            margin-bottom: 10px;
+        }
+
+        .recent-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .recent-item {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .recent-item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .unit-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .unit-btn {
+            padding: 8px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .unit-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .unit-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .forecast {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+
+        .forecast h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .forecast-list {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .forecast-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .forecast-day {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .forecast-icon {
+            font-size: 2em;
+            margin: 10px 0;
+        }
+
+        .forecast-temp {
+            font-size: 1.2em;
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .forecast-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🌤️ 날씨 앱</h1>
+
+        <!-- 검색 영역 -->
+        <div class="search-box">
+            <input type="text" id="city-input" placeholder="도시 이름을 입력하세요 (예: Seoul)">
+            <button id="search-btn">🔍</button>
+        </div>
+
+        <div id="recent-searches" class="recent-searches" style="display:none;">
+            <h3>최근 검색</h3>
+            <div id="recent-list" class="recent-list"></div>
+        </div>
+
+        <button id="location-btn" class="location-btn">
+            📍 내 위치 날씨
+        </button>
+
+        <!-- 로딩 -->
+        <div id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 20px;">날씨 정보를 가져오는 중...</p>
+        </div>
+
+        <!-- 에러 메시지 -->
+        <div id="error"></div>
+
+        <div class="unit-toggle">
+            <button id="celsius-btn" class="unit-btn active">°C</button>
+            <button id="fahrenheit-btn" class="unit-btn">°F</button>
+        </div>
+
+        <!-- 날씨 정보 -->
+        <div id="weather-info">
+            <div class="city-name" id="city-name"></div>
+            <div class="weather-icon" id="weather-icon">
+                <img src="" id="icon-image">
+            </div>
+            <div class="temperature" id="temperature"></div>
+            <div class="description" id="description"></div>
+
+            <div class="details">
+                <div class="detail-item">
+                    <div class="detail-label">체감온도</div>
+                    <div class="detail-value" id="feels-like"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">습도</div>
+                    <div class="detail-value" id="humidity"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">풍속</div>
+                    <div class="detail-value" id="wind-speed"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="forecast" class="forecast" style="display:none;">
+            <h3>5일 예보</h3>
+            <div id="forecast-list" class="forecast-list"></div>
+        </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        const API_KEY = CONFIG.API_KEY;
+        let recent = [];
+        let currentWeather = null;
+        let currentUnit = 'celcius';
+
+        const forecast = document.getElementById('forecast');
+        const forecastList = document.getElementById('forecast-list');
+        const celsiusBtn = document.getElementById('celsius-btn');
+        const fahrenheitBtn = document.getElementById('fahrenheit-btn');
+        const inputBox = document.getElementById('city-input');
+        const searchBtn = document.getElementById('search-btn');
+        const errorMessage = document.getElementById('error');
+        const weatherInfo = document.getElementById('weather-info');
+        const cityName = document.getElementById('city-name');
+        const weatherIcon = document.getElementById('weather-icon');
+        const temperature = document.getElementById('temperature');
+        const description = document.getElementById('description');
+        const iconImage = document.getElementById('icon-image');
+        const loading = document.getElementById('loading');
+        const detailValues = weatherInfo.querySelectorAll('.detail-value');
+        const locationBtn = document.getElementById('location-btn');
+        const recentSearches = document.getElementById('recent-searches');
+        const recentList = document.getElementById('recent-list');
+        const feelsLike = document.getElementById('feels-like');
+        const humidity = document.getElementById('humidity');
+        const windSpeed = document.getElementById('wind-speed');
+
+        locationBtn.addEventListener('click', searchCurrentPosition);
+        searchBtn.addEventListener('click', searchWeather);
+        inputBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') searchWeather();
+        })
+        celsiusBtn.addEventListener('click', () => switchUnit('celcius'));
+        fahrenheitBtn.addEventListener('click', () => switchUnit('fahrenheit'));
+
+        loadLocalStorage();
+
+        inputBox.focus();
+
+        function loadLocalStorage() {
+            const saved = localStorage.getItem('cityList');
+            if (saved) {
+                recent = JSON.parse(saved);
+                showRecent();
+                return;
+            }
+            localStorage.setItem('cityList', JSON.stringify(recent));
+        }
+
+        function saveLocalStorage(name) {
+            recent = recent.filter(city => city.toLowerCase() !== name.toLowerCase())
+            recent.unshift(name);
+            recent = recent.slice(0, 5);
+            showRecent();
+            localStorage.setItem('cityList', JSON.stringify(recent));
+        }
+
+        async function fetchWeather(url) {
+            showLoading();
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    forecast.style.display = 'none';
+                    throw new Error(response.status === 404
+                        ? "도시를 찾을 수 없습니다."
+                        : "날씨 정보를 불러올 수 없습니다.")
+                }
+                const weather = await response.json();
+                showWeather()
+                displayWeather(weather);
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                hideLoading();
+                inputBox.focus();
+            }
+        }
+
+        function searchWeather() {
+            const city = inputBox.value.trim();
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric&lang=kr`;
+
+            fetchWeather(url);
+        }
+
+        async function searchCurrentPosition() {
+            await navigator.geolocation.getCurrentPosition(displayWeatherByPosition, showErrorMsg);
+        }
+
+        function displayWeatherByPosition(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`;
+
+            fetchWeather(url);
+        }
+
+        function showRecent() {
+            recentList.innerHTML = '';
+
+            if (recent.length === 0) {
+                recentSearches.style.display = 'none';
+            }
+            recentSearches.style.display = 'block';
+
+            recent.forEach(city => {
+                const button = document.createElement('button');
+                button.textContent = city;
+                button.classList.add('list-item');
+                button.onclick = () => {
+                    inputBox.value = city;
+                    searchWeather();
+                };
+                recentList.appendChild(button);
+            });
+        }
+
+        function showErrorMsg(error) {
+            let message = '';
+
+            switch (error.code) {
+                case error.PERMISSION_DENIED:
+                    message = '위치 권한이 거부되었습니다';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    message = '위치 정보를 사용할 수 없습니다';
+                    break;
+                case error.TIMEOUT:
+                    message = '위치 요청 시간이 초과되었습니다';
+                    break;
+                default:
+                    message = '알 수 없는 오류가 발생했습니다';
+            }
+
+            showError(message);
+            hideLoading();
+        }
+
+        function showLoading() {
+            loading.style.display = 'block';
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+        }
+
+        function showWeather() {
+            errorMessage.style.display = 'none';
+            weatherInfo.style.display = 'block';
+        }
+
+        function showError(err) {
+            errorMessage.style.display = 'block';
+            weatherInfo.style.display = 'none';
+            errorMessage.textContent = err;
+        }
+
+        function switchUnit(unit) {
+            if (!currentWeather || currentUnit === unit) return;
+
+            currentUnit = unit;
+
+            celsiusBtn.classList.toggle('active', unit === 'celcius');
+            fahrenheitBtn.classList.toggle('active', unit === 'fahrenheit');
+
+            displayWeather(currentWeather);
+        }
+
+        function displayWeather(w) {
+
+            currentWeather = w;
+
+            fiveDaysForecast(w);
+
+            inputBox.value = '';
+
+            let temp = w.main.temp;
+            let feelsLikeTemp = w.main.feels_like;
+            let tempUnit = celsiusBtn.textContent;
+
+            if (fahrenheitBtn.classList.contains('active')) {
+                currentUnit = ''
+                temp = (w.main.temp * 9 / 5) + 32;
+                feelsLikeTemp = (w.main.feels_like * 9 / 5) + 32;
+                tempUnit = fahrenheitBtn.textContent;
+            }
+
+            cityName.textContent = `${w.name}, ${w.sys.country}`;
+            const iconCode = w.weather[0].icon;
+            iconImage.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+            temperature.textContent = `${Math.round(temp)} ${tempUnit}`;
+            description.textContent = w.weather[0].description;
+            feelsLike.textContent = `${Math.round(feelsLikeTemp)}${tempUnit}`;
+            humidity.textContent = `${w.main.humidity}%`;
+            windSpeed.textContent = `${w.wind.speed.toFixed(1)} m/s`;
+
+            const bgWeather = w.weather[0].main.toLowerCase();
+            document.body.classList = '';
+            document.body.classList.add(bgWeather);
+
+            saveLocalStorage(w.name);
+        }
+
+        async function fiveDaysForecast(w) {
+            const lat = w.coord.lat;
+            const lon = w.coord.lon;
+            let unit = 'metric';
+            if (currentUnit === 'fahrenheit') unit = 'imperial';
+
+            const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=${unit}&lang=kr`;
+
+            try {
+                const response = await fetch(forecastUrl);
+                if (!response.ok) {
+                    forecast.style.display = 'none';
+                    throw new Error(response.status === 404
+                        ? "도시를 찾을 수 없습니다."
+                        : "날씨 정보를 불러올 수 없습니다.")
+                }
+                const forecast = await response.json();
+                displayForecast(forecast);
+            } catch (error) {
+                console.error('Forecast error:', error);
+            }
+        }
+
+        function displayForecast(f) {
+            forecastList.innerHTML = '';
+
+            // 하루에 하나씩만 (12:00 데이터)
+            const dailyData = f.list.filter(item =>
+                item.dt_txt.includes('12:00:00')
+            ).slice(0, 5);
+
+            dailyData.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'forecast-item';
+
+                // 날짜 포맷
+                const date = new Date(item.dt * 1000);
+                const dayName = date.toLocaleDateString('ko-KR', {
+                    month: 'short',
+                    day: 'numeric',
+                    weekday: 'short'
+                });
+
+                li.innerHTML = `
+            <div class="forecast-day">${dayName}</div>
+            <img src="https://openweathermap.org/img/wn/${item.weather[0].icon}@2x.png" 
+                 class="forecast-icon" alt="weather">
+            <div class="forecast-temp">
+                ${Math.round(item.main.temp_max)}° / ${Math.round(item.main.temp_min)}°
+            </div>
+        `;
+
+                forecastList.appendChild(li);
+            });
+
+            forecast.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
